@@ -1,283 +1,179 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-#define MAX 100
+typedef struct Node {
+    char url[100];
+    struct Node* prev;
+    struct Node* next;
+} Node;
 
-struct Student {
-    int rollNo;
-    char name[50];
-    int marks;
-};
+Node* head = NULL;
+Node* tail = NULL;
 
-struct Student students[MAX];
-int count = 0;
+// Create new node
+Node* createNode(char* url) {
+    Node* newNode = (Node*)malloc(sizeof(Node));
+    strcpy(newNode->url, url);
+    newNode->prev = NULL;
+    newNode->next = NULL;
+    return newNode;
+}
 
-// ---------- Array Operations ----------
-void insertStudent(int rollNo, char name[], int marks) {
-    if (count < MAX) {
-        students[count].rollNo = rollNo;
-        strcpy(students[count].name, name);
-        students[count].marks = marks;
-        count++;
-        printf("Student inserted successfully!\n");
+// Visit website (insert at end)
+void visitWebsite(char* url) {
+    Node* newNode = createNode(url);
+    if (head == NULL) {
+        head = tail = newNode;
     } else {
-        printf("Database full! Cannot insert.\n");
+        tail->next = newNode;
+        newNode->prev = tail;
+        tail = newNode;
+    }
+    printf("Visited: %s\n", url);
+}
+
+// Display history
+void displayHistory() {
+    if (head == NULL) {
+        printf("History is empty!\n");
+        return;
+    }
+    Node* temp = head;
+    printf("Browser History:\n");
+    while (temp != NULL) {
+        printf("%s\n", temp->url);
+        temp = temp->next;
     }
 }
 
-void deleteStudent(int rollNo) {
-    int i, j;
-    for (i = 0; i < count; i++) {
-        if (students[i].rollNo == rollNo) {
-            for (j = i; j < count - 1; j++) {
-                students[j] = students[j + 1];
-            }
-            count--;
-            printf("Student deleted successfully!\n");
+// Delete a website
+void deleteWebsite(char* url) {
+    Node* temp = head;
+    while (temp != NULL && strcmp(temp->url, url) != 0) {
+        temp = temp->next;
+    }
+    if (temp == NULL) {
+        printf("Website not found!\n");
+        return;
+    }
+
+    if (temp == head && temp == tail) { // Only one node
+        head = tail = NULL;
+    } else if (temp == head) {
+        head = head->next;
+        head->prev = NULL;
+    } else if (temp == tail) {
+        tail = tail->prev;
+        tail->next = NULL;
+    } else {
+        temp->prev->next = temp->next;
+        temp->next->prev = temp->prev;
+    }
+    free(temp);
+    printf("Deleted website: %s\n", url);
+}
+
+// Clear entire history
+void clearHistory() {
+    Node* temp = head;
+    while (temp != NULL) {
+        Node* next = temp->next;
+        free(temp);
+        temp = next;
+    }
+    head = tail = NULL;
+    printf("History cleared!\n");
+}
+
+// Linear Search
+void searchWebsite(char* url) {
+    Node* temp = head;
+    while (temp != NULL) {
+        if (strcmp(temp->url, url) == 0) {
+            printf("Website found: %s\n", url);
             return;
         }
+        temp = temp->next;
     }
-    printf("Student not found!\n");
+    printf("Website not found!\n");
 }
 
-void updateStudent(int rollNo, char newName[], int newMarks) {
-    for (int i = 0; i < count; i++) {
-        if (students[i].rollNo == rollNo) {
-            strcpy(students[i].name, newName);
-            students[i].marks = newMarks;
-            printf("Student updated successfully!\n");
-            return;
-        }
-    }
-    printf("Student not found!\n");
-}
+// Bubble Sort
+void sortHistory() {
+    if (head == NULL) return;
+    int swapped;
+    Node* ptr;
+    Node* last = NULL;
 
-void displayStudents() {
-    printf("\n--- Student Records ---\n");
-    for (int i = 0; i < count; i++) {
-        printf("Roll: %d, Name: %s, Marks: %d\n",
-               students[i].rollNo, students[i].name, students[i].marks);
-    }
-    printf("-----------------------\n");
-}
+    do {
+        swapped = 0;
+        ptr = head;
 
-// ---------- Searching ----------
-int linearSearch(int rollNo) {
-    for (int i = 0; i < count; i++) {
-        if (students[i].rollNo == rollNo) return i;
-    }
-    return -1;
-}
-
-int binarySearch(int rollNo) {
-    int low = 0, high = count - 1;
-    while (low <= high) {
-        int mid = (low + high) / 2;
-        if (students[mid].rollNo == rollNo) return mid;
-        else if (students[mid].rollNo < rollNo) low = mid + 1;
-        else high = mid - 1;
-    }
-    return -1;
-}
-
-int interpolationSearch(int rollNo) {
-    int low = 0, high = count - 1;
-    while (low <= high && rollNo >= students[low].rollNo && rollNo <= students[high].rollNo) {
-        if (low == high) {
-            if (students[low].rollNo == rollNo) return low;
-            return -1;
-        }
-        int pos = low + ((double)(high - low) / (students[high].rollNo - students[low].rollNo)) * (rollNo - students[low].rollNo);
-        if (students[pos].rollNo == rollNo) return pos;
-        if (students[pos].rollNo < rollNo) low = pos + 1;
-        else high = pos - 1;
-    }
-    return -1;
-}
-
-// ---------- Sorting ----------
-void bubbleSortByMarks() {
-    for (int i = 0; i < count - 1; i++) {
-        for (int j = 0; j < count - i - 1; j++) {
-            if (students[j].marks > students[j + 1].marks) {
-                struct Student temp = students[j];
-                students[j] = students[j + 1];
-                students[j + 1] = temp;
+        while (ptr->next != last) {
+            if (strcmp(ptr->url, ptr->next->url) > 0) {
+                char temp[100];
+                strcpy(temp, ptr->url);
+                strcpy(ptr->url, ptr->next->url);
+                strcpy(ptr->next->url, temp);
+                swapped = 1;
             }
+            ptr = ptr->next;
         }
-    }
+        last = ptr;
+    } while (swapped);
+
+    printf("History sorted alphabetically!\n");
 }
 
-void selectionSortByRoll() {
-    for (int i = 0; i < count - 1; i++) {
-        int minIdx = i;
-        for (int j = i + 1; j < count; j++) {
-            if (students[j].rollNo < students[minIdx].rollNo) minIdx = j;
-        }
-        struct Student temp = students[i];
-        students[i] = students[minIdx];
-        students[minIdx] = temp;
-    }
-}
-
-void insertionSortByMarks() {
-    for (int i = 1; i < count; i++) {
-        struct Student key = students[i];
-        int j = i - 1;
-        while (j >= 0 && students[j].marks > key.marks) {
-            students[j + 1] = students[j];
-            j--;
-        }
-        students[j + 1] = key;
-    }
-}
-
-int partition(int low, int high) {
-    int pivot = students[high].marks;
-    int i = low - 1;
-    for (int j = low; j < high; j++) {
-        if (students[j].marks < pivot) {
-            i++;
-            struct Student temp = students[i];
-            students[i] = students[j];
-            students[j] = temp;
-        }
-    }
-    struct Student temp = students[i + 1];
-    students[i + 1] = students[high];
-    students[high] = temp;
-    return i + 1;
-}
-
-void quickSort(int low, int high) {
-    if (low < high) {
-        int pi = partition(low, high);
-        quickSort(low, pi - 1);
-        quickSort(pi + 1, high);
-    }
-}
-
-void merge(int l, int m, int r) {
-    int n1 = m - l + 1, n2 = r - m;
-    struct Student L[n1], R[n2];
-    for (int i = 0; i < n1; i++) L[i] = students[l + i];
-    for (int j = 0; j < n2; j++) R[j] = students[m + 1 + j];
-
-    int i = 0, j = 0, k = l;
-    while (i < n1 && j < n2) {
-        if (L[i].marks <= R[j].marks) students[k++] = L[i++];
-        else students[k++] = R[j++];
-    }
-    while (i < n1) students[k++] = L[i++];
-    while (j < n2) students[k++] = R[j++];
-}
-
-void mergeSort(int l, int r) {
-    if (l < r) {
-        int m = l + (r - l) / 2;
-        mergeSort(l, m);
-        mergeSort(m + 1, r);
-        merge(l, m, r);
-    }
-}
-
-// ---------- Filtering ----------
-void filterByMarks(int threshold) {
-    printf("\nStudents with marks >= %d:\n", threshold);
-    for (int i = 0; i < count; i++) {
-        if (students[i].marks >= threshold) {
-            printf("Roll: %d, Name: %s, Marks: %d\n",
-                   students[i].rollNo, students[i].name, students[i].marks);
-        }
-    }
-}
-
-// ---------- Main Menu ----------
+// Menu
 int main() {
-    int choice, rollNo, marks, threshold, idx;
-    char name[50];
+    int choice;
+    char url[100];
 
-    while (1) {
-        printf("\n--- Student Record Manager ---\n");
-        printf("1. Insert Student\n2. Delete Student\n3. Update Student\n4. Display Students\n");
-        printf("5. Linear Search\n6. Binary Search\n7. Interpolation Search\n");
-        printf("8. Bubble Sort by Marks\n9. Selection Sort by Roll\n10. Insertion Sort by Marks\n");
-        printf("11. Quick Sort by Marks\n12. Merge Sort by Marks\n13. Filter by Marks\n14. Exit\n");
+    do {
+        printf("\n--- Browser History Manager ---\n");
+        printf("1. Visit Website\n2. Delete Website\n3. Display History\n4. Search Website\n5. Sort History\n6. Clear History\n7. Exit\n");
         printf("Enter choice: ");
         scanf("%d", &choice);
+        getchar(); // consume newline
 
-        switch (choice) {
-        case 1:
-            printf("Enter Roll No, Name, Marks: ");
-            scanf("%d %s %d", &rollNo, name, &marks);
-            insertStudent(rollNo, name, marks);
-            break;
-        case 2:
-            printf("Enter Roll No to delete: ");
-            scanf("%d", &rollNo);
-            deleteStudent(rollNo);
-            break;
-        case 3:
-            printf("Enter Roll No to update: ");
-            scanf("%d", &rollNo);
-            printf("Enter New Name and New Marks: ");
-            scanf("%s %d", name, &marks);
-            updateStudent(rollNo, name, marks);
-            break;
-        case 4:
-            displayStudents();
-            break;
-        case 5:
-            printf("Enter Roll No to search (Linear): ");
-            scanf("%d", &rollNo);
-            idx = linearSearch(rollNo);
-            if (idx != -1) printf("Found: %s with %d marks\n", students[idx].name, students[idx].marks);
-            else printf("Not found!\n");
-            break;
-        case 6:
-            printf("Enter Roll No to search (Binary): ");
-            scanf("%d", &rollNo);
-            idx = binarySearch(rollNo);
-            if (idx != -1) printf("Found: %s with %d marks\n", students[idx].name, students[idx].marks);
-            else printf("Not found!\n");
-            break;
-        case 7:
-            printf("Enter Roll No to search (Interpolation): ");
-            scanf("%d", &rollNo);
-            idx = interpolationSearch(rollNo);
-            if (idx != -1) printf("Found: %s with %d marks\n", students[idx].name, students[idx].marks);
-            else printf("Not found!\n");
-            break;
-        case 8:
-            bubbleSortByMarks();
-            printf("Sorted by Marks (Bubble).\n");
-            break;
-        case 9:
-            selectionSortByRoll();
-            printf("Sorted by Roll No (Selection).\n");
-            break;
-        case 10:
-            insertionSortByMarks();
-            printf("Sorted by Marks (Insertion).\n");
-            break;
-        case 11:
-            quickSort(0, count - 1);
-            printf("Sorted by Marks (Quick).\n");
-            break;
-        case 12:
-            mergeSort(0, count - 1);
-            printf("Sorted by Marks (Merge).\n");
-            break;
-        case 13:
-            printf("Enter threshold: ");
-            scanf("%d", &threshold);
-            filterByMarks(threshold);
-            break;
-        case 14:
-            printf("Exiting...\n");
-            return 0;
-        default:
-            printf("Invalid choice!\n");
+        switch(choice) {
+            case 1:
+                printf("Enter URL: ");
+                fgets(url, sizeof(url), stdin);
+                url[strcspn(url, "\n")] = '\0'; // remove newline
+                visitWebsite(url);
+                break;
+            case 2:
+                printf("Enter URL to delete: ");
+                fgets(url, sizeof(url), stdin);
+                url[strcspn(url, "\n")] = '\0';
+                deleteWebsite(url);
+                break;
+            case 3:
+                displayHistory();
+                break;
+            case 4:
+                printf("Enter URL to search: ");
+                fgets(url, sizeof(url), stdin);
+                url[strcspn(url, "\n")] = '\0';
+                searchWebsite(url);
+                break;
+            case 5:
+                sortHistory();
+                break;
+            case 6:
+                clearHistory();
+                break;
+            case 7:
+                printf("Exiting...\n");
+                break;
+            default:
+                printf("Invalid choice! Try again.\n");
         }
-    }
+    } while(choice != 7);
+
+    clearHistory(); // Free memory before exit
+    return 0;
 }
